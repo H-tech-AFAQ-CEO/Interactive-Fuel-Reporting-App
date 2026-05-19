@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>McGlashen's — Fuel Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet"/>
+<style>
+  /* ── RESET & BASE ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink:       #0d0d0d;
+    --ink-60:    rgba(13,13,13,.6);
+    --ink-20:    rgba(13,13,13,.12);
+    --cream:     #f9f7f4;
+    --white:     #ffffff;
+    --gold:      #c8a96e;
+    --gold-lt:   #f0e4cc;
+    --amber:     #e8861e;
+    --red:       #c0392b;
+    --green:     #1a7a4c;
+    --green-lt:  #d4f0e4;
+    --red-lt:    #fde8e6;
+    --border:    rgba(13,13,13,.09);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-md: 0 4px 16px rgba(0,0,0,.08), 0 1px 4px rgba(0,0,0,.04);
+    --shadow-lg: 0 12px 40px rgba(0,0,0,.12), 0 2px 8px rgba(0,0,0,.06);
+    --r:         10px;
+    --r-sm:      6px;
+    --transition: 220ms cubic-bezier(.4,0,.2,1);
+    --font-serif: 'DM Serif Display', Georgia, serif;
+    --font-sans:  'DM Sans', system-ui, sans-serif;
+  }
+  html { font-size: 15px; scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* ── LAYOUT ── */
+  .app-shell { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+  @media(max-width:860px) { .app-shell { grid-template-columns: 1fr; } }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    background: var(--ink);
+    color: var(--white);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 100;
+  }
+  @media(max-width:860px){
+    .sidebar { position: relative; height: auto; }
+  }
+  .sidebar-brand {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .brand-label {
+    font-size: 9px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .brand-name {
+    font-family: var(--font-serif);
+    font-size: 1.35rem;
+    line-height: 1.2;
+    color: var(--white);
+  }
+  .brand-sub {
+    font-size: .72rem;
+    color: rgba(255,255,255,.4);
+    margin-top: 3px;
+    letter-spacing: .04em;
+  }
+
+  .sidebar-nav { padding: 16px 0; flex: 1; }
+  .nav-section-label {
+    font-size: 8.5px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.3);
+    padding: 12px 24px 6px;
+    font-weight: 500;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 24px;
+    cursor: pointer;
+    color: rgba(255,255,255,.6);
+    font-size: .84rem;
+    font-weight: 400;
+    transition: var(--transition);
+    border-left: 3px solid transparent;
+    user-select: none;
+  }
+  .nav-item:hover { color: var(--white); background: rgba(255,255,255,.05); }
+  .nav-item.active {
+    color: var(--white);
+    border-left-color: var(--gold);
+    background: rgba(200,169,110,.1);
+  }
+  .nav-item svg { opacity: .7; flex-shrink: 0; }
+  .nav-item.active svg { opacity: 1; }
+
+  .sidebar-stats {
+    padding: 16px 20px 24px;
+    border-top: 1px solid rgba(255,255,255,.08);
+  }
+  .stat-pill {
+    background: rgba(255,255,255,.06);
+    border-radius: var(--r-sm);
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .stat-pill:last-child { margin-bottom: 0; }
+  .stat-pill-label { font-size: .72rem; color: rgba(255,255,255,.45); }
+  .stat-pill-val { font-size: .88rem; font-weight: 500; color: var(--white); font-feature-settings: "tnum"; }
+
+  /* ── MAIN ── */
+  .main { display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: var(--shadow-sm);
+  }
+  .topbar-title { font-family: var(--font-serif); font-size: 1.2rem; }
+  .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 16px;
+    border-radius: var(--r-sm);
+    font-family: var(--font-sans);
+    font-size: .8rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: var(--transition);
+    white-space: nowrap;
+    letter-spacing: .01em;
+  }
+  .btn-primary {
+    background: var(--ink);
+    color: var(--white);
+  }
+  .btn-primary:hover { background: #2a2a2a; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .btn-gold {
+    background: var(--gold);
+    color: var(--ink);
+  }
+  .btn-gold:hover { background: #b8953e; transform: translateY(-1px); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-60);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: var(--cream); color: var(--ink); }
+  .btn-danger {
+    background: var(--red-lt);
+    color: var(--red);
+    border: 1px solid rgba(192,57,43,.15);
+  }
+  .btn-danger:hover { background: #fbd0cc; }
+  .btn:active { transform: translateY(0) scale(.98); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none !important; }
+
+  /* ── CONTENT ── */
+  .content { padding: 28px 32px 48px; flex: 1; }
+  @media(max-width:640px){ .content { padding: 20px 16px 40px; } }
+
+  /* ── SECTION PAGES ── */
+  .page { display: none; animation: fadeUp .3s ease both; }
+  .page.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(10px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  /* ── PAGE HEADER ── */
+  .page-header { margin-bottom: 24px; }
+  .page-header h1 {
+    font-family: var(--font-serif);
+    font-size: 1.8rem;
+    line-height: 1.15;
+    color: var(--ink);
+  }
+  .page-header p {
+    font-size: .84rem;
+    color: var(--ink-60);
+    margin-top: 5px;
+  }
+
+  /* ── UPLOAD ZONE ── */
+  .upload-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .upload-card {
+    background: var(--white);
+    border: 2px dashed var(--border);
+    border-radius: var(--r);
+    padding: 24px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: var(--transition);
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-card:hover, .upload-card.drag-over {
+    border-color: var(--gold);
+    background: #fffdf8;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+  .upload-card input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+  .upload-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 12px;
+    font-size: 1.1rem;
+  }
+  .upload-icon.pdf  { background: #fde8e6; }
+  .upload-icon.xlsx { background: #d4f0e4; }
+  .upload-card h3 { font-size: .9rem; font-weight: 600; margin-bottom: 4px; }
+  .upload-card p { font-size: .75rem; color: var(--ink-60); line-height: 1.5; }
+  .upload-tag {
+    display: inline-block;
+    font-size: .65rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+  }
+  .tag-pdf  { background: #fde8e6; color: var(--red); }
+  .tag-xlsx { background: #d4f0e4; color: var(--green); }
+  .upload-status {
+    font-size: .72rem;
+    margin-top: 8px;
+    min-height: 18px;
+    font-weight: 500;
+    transition: var(--transition);
+  }
+  .status-ok   { color: var(--green); }
+  .status-err  { color: var(--red); }
+  .status-wait { color: var(--gold); }
+
+  /* ── TOAST ── */
+  #toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .toast {
+    background: var(--ink);
+    color: var(--white);
+    padding: 12px 18px;
+    border-radius: var(--r);
+    font-size: .8rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--shadow-lg);
+    animation: slideIn .25s ease both;
+    pointer-events: auto;
+    max-width: 320px;
+  }
+  .toast.success { border-left: 3px solid var(--green); }
+  .toast.error   { border-left: 3px solid var(--red); }
+  .toast.info    { border-left: 3px solid var(--gold); }
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to   { transform: translateX(0);   opacity: 1; }
+  }
+  @keyframes slideOut {
+    from { transform: translateX(0);   opacity: 1; }
+    to   { transform: translateX(110%);opacity: 0; }
+  }
+
+  /* ── SUMMARY CARDS ── */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--white);
+    border-radius: var(--r);
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+  .kpi-label {
+    font-size: .7rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-60);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .kpi-sub { font-size: .72rem; color: var(--ink-60); margin-top: 4px; }
+  .kpi-gap .kpi-value { color: var(--amber); }
+
+  /* ── TABLES ── */
+  .table-wrap {
+    background: var(--white);
+    border-radius: var(--r);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .table-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .table-header h2 { font-size: .95rem; font-weight: 600; }
+  .table-header-sub { font-size: .75rem; color: var(--ink-60); }
+  .scroll-x { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .8rem;
+    min-width: 520px;
+  }
+  th {
+    background: #f3f1ee;
+    padding: 9px 14px;
+    text-align: left;
+    font-size: .68rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--ink-60);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  td {
+    padding: 9px 14px;
+    border-top: 1px solid var(--border);
+    color: var(--ink);
+    vertical-align: middle;
+  }
+  tr:hover td { background: #faf9f7; }
+  .num { text-align: right; font-feature-settings: "tnum"; }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: .65rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .pill-gap    { background: #fef3cd; color: #8a5c00; }
+  .pill-ok     { background: var(--green-lt); color: var(--green); }
+  .pill-danger { background: var(--red-lt); color: var(--red); }
+  .empty-state {
+    padding: 48px 24px;
+    text-align: center;
+    color: var(--ink-60);
+  }
+  .empty-state svg { margin-bottom: 12px; opacity: .3; }
+  .empty-state p { font-size: .85rem; }
+
+  /* ── BRANCH DETAIL ── */
+  .branch-selector {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .branch-selector label {
+    font-size: .78rem;
+    font-weight: 500;
+    color: var(--ink-60);
+  }
+  select {
+    font-family: var(--font-sans);
+    font-size: .82rem;
+    padding: 7px 32px 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    background: var(--white);
+    color: var(--ink);
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    box-shadow: var(--shadow-sm);
+  }
+  select:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+  /* ── IMPORT HISTORY ── */
+  .history-list { display: flex; flex-direction: column; gap: 8px; }
+  .history-item {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    padding: 11px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: .8rem;
+    box-shadow: var(--shadow-sm);
+    flex-wrap: wrap;
+  }
+  .history-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: .75rem;
+  }
+  .history-icon.pdf  { background: #fde8e6; }
+  .history-icon.xlsx { background: #d4f0e4; }
+  .history-file { font-weight: 500; flex: 1; min-width: 120px; word-break: break-all; }
+  .history-meta { color: var(--ink-60); font-size: .72rem; }
+  .history-count {
+    font-size: .72rem;
+    padding: 2px 8px;
+    background: var(--gold-lt);
+    color: var(--amber);
+    border-radius: 20px;
+    font-weight: 600;
+  }
+
+  /* ── SPINNER ── */
+  .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,.3);
+    border-top-color: var(--white);
+    border-radius: 50%;
+    animation: spin .6s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--gold);
+    border-radius: 2px;
+    transition: width .4s ease;
+  }
+
+  /* ── MISC ── */
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+  .section-label {
+    font-size: .7rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-60);
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .flex-gap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .mt-16 { margin-top: 16px; }
+  .mt-24 { margin-top: 24px; }
+  .fw-600 { font-weight: 600; }
+  .text-sm { font-size: .78rem; }
+  .text-muted { color: var(--ink-60); }
+
+  /* ── DETAIL TABS ── */
+  .tabs { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+  .tab {
+    padding: 9px 18px;
+    font-size: .8rem;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--ink-60);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: var(--transition);
+    user-select: none;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--ink); border-bottom-color: var(--gold); }
+
+  /* ── RESPONSIVE ── */
+  @media(max-width:640px){
+    .kpi-row { grid-template-columns: repeat(2,1fr); }
+    .topbar { padding: 12px 16px; }
+    table { font-size: .74rem; }
+    th, td { padding: 7px 10px; }
+  }
+
+  /* ── LOADING OVERLAY ── */
+  #loading {
+    position: fixed;
+    inset: 0;
+    background: rgba(249,247,244,.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+  }
+  #loading.active { opacity: 1; pointer-events: all; }
+  .loading-box {
+    background: var(--white);
+    border-radius: var(--r);
+    padding: 28px 36px;
+    text-align: center;
+    box-shadow: var(--shadow-lg);
+  }
+  .loading-box p { font-size: .85rem; color: var(--ink-60); margin-top: 12px; }
+
+  /* ── BADGE ── */
+  .badge {
+    background: var(--gold);
+    color: var(--ink);
+    font-size: .6rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 20px;
+    letter-spacing: .04em;
+    min-width: 18px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div id="loading">
+  <div class="loading-box">
+    <svg width="36" height="36" viewBox="0 0 36 36" style="animation:spin .8s linear infinite">
+      <circle cx="18" cy="18" r="14" fill="none" stroke="#e8e4dc" stroke-width="3"/>
+      <path d="M18 4 A14 14 0 0 1 32 18" fill="none" stroke="#c8a96e" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <p id="loading-msg">Processing…</p>
+  </div>
+</div>
+
+<div class="app-shell">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-label">Fuel Management</div>
+      <div class="brand-name">McGlashen's</div>
+      <div class="brand-sub">Rental Services Ltd</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Navigation</div>
+      <div class="nav-item active" onclick="showPage('dashboard')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('import')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Import Files
+        <span class="badge" id="import-badge" style="display:none">!</span>
+      </div>
+      <div class="nav-item" onclick="showPage('branches')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Branch Reports
+      </div>
+      <div class="nav-item" onclick="showPage('history')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="12 8 12 12 14 14"/><path d="M3.05 11a9 9 0 1 0 .5-4.4"/><polyline points="3 3 3 11 11 11"/></svg>
+        Import History
+      </div>
+    </nav>
+
+    <div class="sidebar-stats">
+      <div class="section-label" style="color:rgba(255,255,255,.3)">Live Totals</div>
+      <div class="stat-pill">
+        <span class="stat-pill-label">Total Litres</span>
+        <span class="stat-pill-val" id="sb-litres">—</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-pill-label">Gross ($)</span>
+        <span class="stat-pill-val" id="sb-gross">—</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-pill-label">Imports</span>
+        <span class="stat-pill-val" id="sb-imports">—</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title" id="topbar-title">Dashboard</span>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" onclick="loadSummary()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Refresh
+        </button>
+        <button class="btn btn-danger" onclick="clearAllData()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          Clear All
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ── DASHBOARD PAGE ── -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <h1>Fuel Overview</h1>
+          <p>Summary across all branches — import files to populate.</p>
+        </div>
+
+        <div class="kpi-row" id="kpi-row">
+          <div class="kpi">
+            <div class="kpi-label">Total Litres</div>
+            <div class="kpi-value" id="kpi-litres">—</div>
+            <div class="kpi-sub">All branches</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Gross Spend</div>
+            <div class="kpi-value" id="kpi-gross">—</div>
+            <div class="kpi-sub">Incl. GST</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Branches</div>
+            <div class="kpi-value" id="kpi-branches">—</div>
+            <div class="kpi-sub">With data</div>
+          </div>
+          <div class="kpi kpi-gap">
+            <div class="kpi-label">Unbilled Litres</div>
+            <div class="kpi-value" id="kpi-gap">—</div>
+            <div class="kpi-sub">Gap vs Cars+</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <div class="table-header">
+            <div>
+              <h2>Branch Summary</h2>
+              <div class="table-header-sub">Click a row to view branch detail</div>
+            </div>
+          </div>
+          <div class="scroll-x">
+            <table>
+              <thead>
+                <tr>
+                  <th>Branch</th>
+                  <th class="num">Fuel Litres</th>
+                  <th class="num">Billed Litres</th>
+                  <th class="num">Gap (L)</th>
+                  <th class="num">Gross ($)</th>
+                  <th class="num">Net ($)</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="summary-tbody">
+                <tr>
+                  <td colspan="7">
+                    <div class="empty-state">
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                      <p>No data yet — import files on the Import page.</p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── IMPORT PAGE ── -->
+      <div class="page" id="page-import">
+        <div class="page-header">
+          <h1>Import Files</h1>
+          <p>Drag & drop or click to upload your monthly fuel and billing files.</p>
+        </div>
+
+        <div class="upload-grid">
+
+          <!-- Farmlands PDF -->
+          <div class="upload-card" id="zone-farmlands">
+            <input type="file" accept=".pdf" onchange="uploadFile(this,'farmlands')" id="inp-farmlands"/>
+            <div class="upload-icon pdf"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></div>
+            <div class="upload-tag tag-pdf">PDF</div>
+            <h3>Farmlands Statement</h3>
+            <p>Monthly Farmlands fuel statement (Caltex / Z transactions)</p>
+            <div class="upload-status" id="status-farmlands"></div>
+            <div class="progress-bar" style="display:none" id="prog-farmlands"><div class="progress-fill" style="width:0%"></div></div>
+          </div>
+
+          <!-- Mobilcard PDF -->
+          <div class="upload-card" id="zone-mobilcard">
+            <input type="file" accept=".pdf" onchange="uploadFile(this,'mobilcard')" id="inp-mobilcard"/>
+            <div class="upload-icon pdf"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/><circle cx="8" cy="15" r="1"/><path d="M12 15h4"/><path d="M16 17h2"/></svg></div>
+            <div class="upload-tag tag-pdf">PDF</div>
+            <h3>Mobilcard Statement</h3>
+            <p>Mobil Junction / Taupo monthly Mobilcard invoice</p>
+            <div class="upload-status" id="status-mobilcard"></div>
+            <div class="progress-bar" style="display:none" id="prog-mobilcard"><div class="progress-fill" style="width:0%"></div></div>
+          </div>
+
+          <!-- Branch Litres Excel -->
+          <div class="upload-card" id="zone-litres">
+            <input type="file" accept=".xlsx,.xls" onchange="uploadFile(this,'branch_litres')" id="inp-litres"/>
+            <div class="upload-icon xlsx"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+            <div class="upload-tag tag-xlsx">Excel</div>
+            <h3>Branch Litres Sheet</h3>
+            <p>Per-branch litres tracker (one sheet per branch)</p>
+            <div class="upload-status" id="status-litres"></div>
+            <div class="progress-bar" style="display:none" id="prog-litres"><div class="progress-fill" style="width:0%"></div></div>
+          </div>
+
+          <!-- Cars+ Excel -->
+          <div class="upload-card" id="zone-cars">
+            <input type="file" accept=".xlsx,.xls" onchange="uploadFile(this,'cars')" id="inp-cars"/>
+            <div class="upload-icon xlsx"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17l-3-3 3-3"/><path d="M19 17l3-3-3-3"/><path d="M12 21l0-18"/></svg></div>
+            <div class="upload-tag tag-xlsx">Excel</div>
+            <h3>Cars+ Statement</h3>
+            <p>Cars+ billed fuel export showing what's been charged</p>
+            <div class="upload-status" id="status-cars"></div>
+            <div class="progress-bar" style="display:none" id="prog-cars"><div class="progress-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="section-label">Recent Uploads</div>
+        <div id="recent-uploads" class="history-list">
+          <p class="text-sm text-muted">No uploads yet this session.</p>
+        </div>
+      </div>
+
+      <!-- ── BRANCH REPORTS PAGE ── -->
+      <div class="page" id="page-branches">
+        <div class="page-header">
+          <h1>Branch Reports</h1>
+          <p>Select a branch to drill into transactions and export a PDF.</p>
+        </div>
+
+        <div class="branch-selector">
+          <label for="branch-select">Branch:</label>
+          <select id="branch-select" onchange="loadBranchDetail(this.value)">
+            <option value="">— Select branch —</option>
+          </select>
+          <button class="btn btn-gold" id="btn-export" onclick="exportPDF()" disabled>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export PDF
+          </button>
+        </div>
+
+        <div id="branch-content">
+          <div class="empty-state" style="padding:60px 24px">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+            <p>Select a branch above to view its report.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── HISTORY PAGE ── -->
+      <div class="page" id="page-history">
+        <div class="page-header">
+          <h1>Import History</h1>
+          <p>All file imports recorded in this session's database.</p>
+        </div>
+        <div class="history-list" id="history-list">
+          <p class="text-sm text-muted">Loading…</p>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app-shell -->
+
+<div id="toast-container"></div>
+
+<script>
+/* ─────────────────── STATE ─────────────────── */
+let currentBranch = null;
+let recentUploads = [];
+
+/* ─────────────────── NAVIGATION ─────────────────── */
+const pageTitles = {
+  dashboard: 'Dashboard',
+  import:    'Import Files',
+  branches:  'Branch Reports',
+  history:   'Import History',
+};
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'" + name + "'"))
+      n.classList.add('active');
+  });
+  document.getElementById('topbar-title').textContent = pageTitles[name] || '';
+  if (name === 'dashboard') loadSummary();
+  if (name === 'branches')  loadBranches();
+  if (name === 'history')   loadHistory();
+}
+
+/* ─────────────────── LOADING ─────────────────── */
+function setLoading(on, msg = 'Processing…') {
+  const el = document.getElementById('loading');
+  document.getElementById('loading-msg').textContent = msg;
+  el.classList.toggle('active', on);
+}
+
+/* ─────────────────── TOAST ─────────────────── */
+function toast(msg, type = 'info') {
+  const icons = { success: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>', error: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>', info: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>' };
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(() => {
+    t.style.animation = 'slideOut .3s ease forwards';
+    setTimeout(() => t.remove(), 300);
+  }, 4000);
+}
+
+/* ─────────────────── FORMAT HELPERS ─────────────────── */
+function fmt(n, dec = 2) {
+  if (n == null || isNaN(n)) return '—';
+  return Number(n).toLocaleString('en-NZ', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function fmtL(n) { return fmt(n) + ' L'; }
+
+/* ─────────────────── UPLOAD ─────────────────── */
+async function uploadFile(input, zone) {
+  if (!input.files.length) return;
+  const file = input.files[0];
+  const statusEl = document.getElementById('status-' + zone);
+  const progEl   = document.getElementById('prog-' + zone);
+  const fill     = progEl ? progEl.querySelector('.progress-fill') : null;
+
+  // Add null checks to prevent errors
+  if (statusEl) {
+    statusEl.textContent = 'Uploading…';
+    statusEl.className   = 'upload-status status-wait';
+  }
+  if (progEl) { progEl.style.display = 'block'; }
+  if (fill)   { fill.style.width = '30%'; }
+
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('type', zone);
+
+  try {
+    if (fill) fill.style.width = '60%';
+    const res  = await fetch('/api/upload', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (fill) fill.style.width = '100%';
+
+    if (data.success) {
+      if (statusEl) {
+        statusEl.textContent = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="display:inline;vertical-align:middle;margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg> ${data.message}`;
+        statusEl.className   = 'upload-status status-ok';
+      }
+      toast(data.message, 'success');
+      recentUploads.unshift({ file: file.name, type: data.file_type, count: data.fuel_records + data.billed_records, ts: new Date() });
+      renderRecentUploads();
+      loadSummary();
+      loadBranches();
+    } else {
+      if (statusEl) {
+        statusEl.textContent = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="display:inline;vertical-align:middle;margin-right:4px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> ` + (data.error || 'Upload failed');
+        statusEl.className   = 'upload-status status-err';
+      }
+      toast(data.error || 'Upload failed', 'error');
+    }
+  } catch (e) {
+    if (statusEl) {
+      statusEl.textContent = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="display:inline;vertical-align:middle;margin-right:4px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Network error`;
+      statusEl.className   = 'upload-status status-err';
+    }
+    toast('Network error: ' + e.message, 'error');
+  } finally {
+    setTimeout(() => { if (progEl) progEl.style.display = 'none'; if (fill) fill.style.width = '0%'; }, 1000);
+    input.value = '';
+  }
+}
+
+/* drag-over highlight */
+document.querySelectorAll('.upload-card').forEach(card => {
+  card.addEventListener('dragover',  e => { e.preventDefault(); card.classList.add('drag-over'); });
+  card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+  card.addEventListener('drop', e => {
+    e.preventDefault();
+    card.classList.remove('drag-over');
+    const inp = card.querySelector('input[type=file]');
+    if (inp && e.dataTransfer.files.length) {
+      const dt = new DataTransfer();
+      dt.items.add(e.dataTransfer.files[0]);
+      inp.files = dt.files;
+      inp.dispatchEvent(new Event('change'));
+    }
+  });
+});
+
+function renderRecentUploads() {
+  const el = document.getElementById('recent-uploads');
+  if (!recentUploads.length) { el.innerHTML = '<p class="text-sm text-muted">No uploads yet this session.</p>'; return; }
+  el.innerHTML = recentUploads.slice(0, 6).map(u => `
+    <div class="history-item">
+      <div class="history-icon ${u.file.endsWith('.pdf') ? 'pdf' : 'xlsx'}">${u.file.endsWith('.pdf') ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>'}</div>
+      <span class="history-file">${escHtml(u.file)}</span>
+      <span class="pill ${u.type === 'cars' ? 'pill-ok' : 'pill-gap'}">${escHtml(u.type)}</span>
+      <span class="history-count">${u.count} records</span>
+      <span class="history-meta">${u.ts.toLocaleTimeString()}</span>
+    </div>`).join('');
+}
+
+/* ─────────────────── SUMMARY / DASHBOARD ─────────────────── */
+async function loadSummary() {
+  try {
+    const res  = await fetch('/api/summary');
+    const data = await res.json();
+    const branches = data.branches || [];
+    const totalGap = branches.reduce((s, b) => s + (b.gap_litres || 0), 0);
+
+    document.getElementById('kpi-litres').textContent   = fmtL(data.total_litres);
+    document.getElementById('kpi-gross').textContent    = '$' + fmt(data.total_gross);
+    document.getElementById('kpi-branches').textContent = branches.length;
+    document.getElementById('kpi-gap').textContent      = fmtL(totalGap);
+    document.getElementById('sb-litres').textContent    = fmtL(data.total_litres);
+    document.getElementById('sb-gross').textContent     = '$' + fmt(data.total_gross);
+    document.getElementById('sb-imports').textContent   = data.import_count;
+
+    const tbody = document.getElementById('summary-tbody');
+    if (!branches.length) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <p>No data yet — import files on the Import page.</p></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = branches.map(b => {
+      const gap = b.gap_litres || 0;
+      const pill = gap > 0.5 ? `<span class="pill pill-gap">Gap: ${fmt(gap)} L</span>` :
+                   `<span class="pill pill-ok">Matched</span>`;
+      return `<tr style="cursor:pointer" onclick="showBranchDetail('${escHtml(b.branch)}')">
+        <td class="fw-600">${escHtml(b.branch)}</td>
+        <td class="num">${fmtL(b.fuel_litres)}</td>
+        <td class="num">${fmtL(b.billed_litres)}</td>
+        <td class="num" style="color:${gap > 0.5 ? 'var(--amber)' : 'var(--green)'}">${fmtL(gap)}</td>
+        <td class="num">$${fmt(b.total_gross)}</td>
+        <td class="num">$${fmt(b.total_net)}</td>
+        <td>${pill}</td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+/* ─────────────────── BRANCHES ─────────────────── */
+async function loadBranches() {
+  try {
+    const res  = await fetch('/api/branches');
+    const list = await res.json();
+    const sel  = document.getElementById('branch-select');
+    const cur  = sel.value;
+    sel.innerHTML = '<option value="">— Select branch —</option>' +
+      list.map(b => `<option value="${escHtml(b)}" ${b === cur ? 'selected' : ''}>${escHtml(b)}</option>`).join('');
+  } catch(e) {}
+}
+
+function showBranchDetail(name) {
+  showPage('branches');
+  document.getElementById('branch-select').value = name;
+  loadBranchDetail(name);
+}
+
+async function loadBranchDetail(name) {
+  currentBranch = name || null;
+  document.getElementById('btn-export').disabled = !name;
+  const content = document.getElementById('branch-content');
+  if (!name) {
+    content.innerHTML = `<div class="empty-state" style="padding:60px 24px">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      <p>Select a branch above to view its report.</p></div>`;
+    return;
+  }
+
+  content.innerHTML = '<p class="text-sm text-muted" style="padding:24px">Loading…</p>';
+  try {
+    const res  = await fetch('/api/branch/' + encodeURIComponent(name));
+    const data = await res.json();
+    const fuel   = data.fuel   || [];
+    const billed = data.billed || [];
+
+    const totalFL = fuel.reduce((s,r) => s + (r.litres||0), 0);
+    const totalBL = billed.reduce((s,r) => s + (r.litres||0), 0);
+    const gap     = totalFL - totalBL;
+    const totalG  = fuel.reduce((s,r) => s + (r.gross||0), 0);
+    const totalN  = fuel.reduce((s,r) => s + (r.net||0), 0);
+    const totalBA = billed.reduce((s,r) => s + (r.amount||0), 0);
+
+    content.innerHTML = `
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-label">Fuel Litres</div><div class="kpi-value">${fmtL(totalFL)}</div><div class="kpi-sub">${fuel.length} transactions</div></div>
+        <div class="kpi"><div class="kpi-label">Gross Spend</div><div class="kpi-value">$${fmt(totalG)}</div><div class="kpi-sub">Incl. GST</div></div>
+        <div class="kpi"><div class="kpi-label">Net ($)</div><div class="kpi-value">$${fmt(totalN)}</div><div class="kpi-sub">After rebates</div></div>
+        <div class="kpi"><div class="kpi-label">Billed Litres</div><div class="kpi-value">${fmtL(totalBL)}</div><div class="kpi-sub">$${fmt(totalBA)} billed</div></div>
+        <div class="kpi kpi-gap"><div class="kpi-label">Unbilled Gap</div><div class="kpi-value">${fmtL(gap)}</div><div class="kpi-sub">${gap > 0.5 ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:middle;margin-right:4px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Review needed' : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="display:inline;vertical-align:middle;margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg> All clear'}</div></div>
+      </div>
+
+      ${gap > 0.5 ? `<div style="background:#fff3cd;border:1px solid #f0c040;border-radius:var(--r);padding:12px 16px;margin-bottom:20px;font-size:.8rem;color:#8a5c00">
+        <strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:middle;margin-right:4px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Unbilled Fuel Detected:</strong> ${fmtL(gap)} purchased but not yet billed through Cars+. Please review and reconcile.
+      </div>` : ''}
+
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'tab-fuel')">Fuel Transactions (${fuel.length})</div>
+        <div class="tab" onclick="switchTab(this,'tab-billed')">Billed / Cars+ (${billed.length})</div>
+      </div>
+
+      <div id="tab-fuel" class="tab-panel">
+        <div class="table-wrap">
+          <div class="scroll-x">
+            <table>
+              <thead><tr>
+                <th>Date</th><th>Location</th><th>Fuel Type</th>
+                <th class="num">Litres</th><th class="num">Gross ($)</th>
+                <th class="num">Rebate ($)</th><th class="num">Net ($)</th><th class="num">GST ($)</th>
+              </tr></thead>
+              <tbody>
+                ${fuel.length ? fuel.map(r => `<tr>
+                  <td>${escHtml(r.date||'')}</td>
+                  <td>${escHtml((r.description||'').substring(0,35))}</td>
+                  <td>${escHtml(r.fuel_type||'')}</td>
+                  <td class="num">${fmt(r.litres)}</td>
+                  <td class="num">${fmt(r.gross)}</td>
+                  <td class="num">${fmt(r.rebate)}</td>
+                  <td class="num">${fmt(r.net)}</td>
+                  <td class="num">${fmt(r.gst)}</td>
+                </tr>`).join('') : '<tr><td colspan="8"><div class="empty-state"><p>No fuel records.</p></div></td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-billed" class="tab-panel" style="display:none">
+        <div class="table-wrap">
+          <div class="scroll-x">
+            <table>
+              <thead><tr>
+                <th>Date</th><th>Description</th>
+                <th class="num">Litres</th><th class="num">Amount ($)</th>
+              </tr></thead>
+              <tbody>
+                ${billed.length ? billed.map(r => `<tr>
+                  <td>${escHtml(r.date||'')}</td>
+                  <td>${escHtml((r.description||'').substring(0,50))}</td>
+                  <td class="num">${fmt(r.litres)}</td>
+                  <td class="num">${fmt(r.amount)}</td>
+                </tr>`).join('') : '<tr><td colspan="4"><div class="empty-state"><p>No Cars+ records for this branch.</p></div></td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+  } catch(e) {
+    content.innerHTML = `<p class="text-sm text-muted" style="padding:24px">Error loading branch: ${e.message}</p>`;
+  }
+}
+
+function switchTab(el, panelId) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+  el.classList.add('active');
+  const panel = document.getElementById(panelId);
+  if (panel) panel.style.display = '';
+}
+
+/* ─────────────────── EXPORT PDF ─────────────────── */
+async function exportPDF() {
+  if (!currentBranch) return;
+  setLoading(true, 'Generating PDF…');
+  try {
+    const res = await fetch('/api/export/pdf/' + encodeURIComponent(currentBranch));
+    if (!res.ok) throw new Error('Server error ' + res.status);
+    const blob = await res.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `fuel_report_${currentBranch.replace(/\s+/g,'_')}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('PDF exported for ' + currentBranch, 'success');
+  } catch(e) {
+    toast('Export failed: ' + e.message, 'error');
+  } finally {
+    setLoading(false);
+  }
+}
+
+/* ─────────────────── HISTORY ─────────────────── */
+async function loadHistory() {
+  const el = document.getElementById('history-list');
+  el.innerHTML = '<p class="text-sm text-muted">Loading…</p>';
+  try {
+    const res  = await fetch('/api/import_history');
+    const list = await res.json();
+    if (!list.length) { el.innerHTML = '<p class="text-sm text-muted">No imports yet.</p>'; return; }
+    const typeIcon = t => t === 'cars' ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17l-3-3 3-3"/><path d="M19 17l3-3-3-3"/><path d="M12 21l0-18"/></svg>' : t === 'mobilcard' ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/><circle cx="8" cy="15" r="1"/><path d="M12 15h4"/><path d="M16 17h2"/></svg>' : t === 'farmlands' ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>';
+    const typeCls  = t => ['xlsx','branch_litres','cars'].includes(t) ? 'xlsx' : 'pdf';
+    el.innerHTML = list.map(h => `
+      <div class="history-item">
+        <div class="history-icon ${typeCls(h.file_type)}">${typeIcon(h.file_type)}</div>
+        <span class="history-file">${escHtml(h.filename)}</span>
+        <span class="pill pill-gap">${escHtml(h.file_type)}</span>
+        <span class="history-count">${h.record_count} records</span>
+        <span class="history-meta">${new Date(h.imported_at).toLocaleString()}</span>
+      </div>`).join('');
+  } catch(e) {
+    el.innerHTML = '<p class="text-sm text-muted">Error loading history.</p>';
+  }
+}
+
+/* ─────────────────── CLEAR ALL ─────────────────── */
+async function clearAllData() {
+  if (!confirm('Clear ALL imported data? This cannot be undone.')) return;
+  setLoading(true, 'Clearing database…');
+  try {
+    const res  = await fetch('/api/clear', { method: 'POST' });
+    const data = await res.json();
+    if (data.success) {
+      toast('All data cleared', 'success');
+      loadSummary();
+      loadBranches();
+      recentUploads = [];
+      renderRecentUploads();
+    }
+  } catch(e) {
+    toast('Error: ' + e.message, 'error');
+  } finally {
+    setLoading(false);
+  }
+}
+
+/* ─────────────────── UTILS ─────────────────── */
+function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ─────────────────── INIT ─────────────────── */
+loadSummary();
+loadBranches();
+</script>
+</body>
+</html>
